@@ -77,6 +77,7 @@ export default async function SettingsPage() {
           <Field name="gaMeasurementId" label="Google Analytics measurement ID" defaultValue={s.gaMeasurementId} placeholder="G-XXXXXXXXXX" hint="Leave empty to switch off. Only used for visitors who accept cookies." />
           <Field name="abandonedCartHours" label="Basket reminder after (hours)" type="number" min={0} required defaultValue={s.abandonedCartHours} hint="Only for shoppers who ask. 0 switches it off." />
           <Field name="backupKeep" label="Backups to keep" type="number" min={1} required defaultValue={s.backupKeep} />
+          <Field name="photoRetentionDays" label="Delete customers' reference photos after (days)" type="number" min={0} required defaultValue={s.photoRetentionDays} hint="Counted from the appointment date. Deleted photos cannot be recovered once older backups are gone. 0 keeps them." />
         </Group>
         <Group title="Booking rules">
           <Field name="bookingLeadHours" label="Minimum notice to book (hours)" type="number" min={0} required defaultValue={s.bookingLeadHours} />

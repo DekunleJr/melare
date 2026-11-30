@@ -38,6 +38,8 @@ export const defaultSettings = {
   paymentLinkHours: 24,
   abandonedCartHours: 4,
   backupKeep: 14,
+  /** Customers' reference photos are deleted this long after the appointment. 0 keeps them. */
+  photoRetentionDays: 90,
   gaMeasurementId: "",
   /** Changing this value invalidates the admin calendar feed link */
   calendarNonce: "1",

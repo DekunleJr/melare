@@ -5,10 +5,15 @@
  * It creates temporary records and removes them. Use a test database, not a live one.
  */
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
+import path from "node:path";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { closeDb, db } from "@/db";
 import {
+  bookingImages,
   bookings,
   deliveryMethods,
   discountCodes,
@@ -53,6 +58,8 @@ import {
   releaseStale,
   startPayment,
 } from "@/features/payments/process";
+import { deleteOldBookingPhotos } from "@/features/tasks";
+import { privateDir } from "@/lib/storage";
 import { addDaysToKey, dateKey } from "@/lib/time";
 import { manageToken, parseTokenId, verifyToken } from "@/lib/tokens";
 
@@ -135,7 +142,7 @@ const server = createServer(async (req, res) => {
 
 const run = Date.now().toString(36);
 // Never send real email or take real money from tests.
-process.env.RESEND_API_KEY = "";
+process.env.SMTP_HOST = "";
 process.env.PAYPAL_ENV = "sandbox";
 process.env.PAYPAL_CLIENT_ID = "test-client";
 process.env.PAYPAL_CLIENT_SECRET = "test-secret";
@@ -721,6 +728,28 @@ async function main() {
       .from(emailLog)
       .where(and(eq(emailLog.kind, "abandoned_cart"), like(emailLog.toAddress, `it-${run}%`)));
     assert.deepEqual(sent.map((s) => s.toAddress), [waiting]);
+  });
+
+  console.log("Customer photos");
+  await check("reference photos are deleted only once the retention period has passed", async () => {
+    const name = `${randomUUID()}.webp`;
+    const file = path.join(privateDir(), name);
+    await mkdir(privateDir(), { recursive: true });
+    await writeFile(file, "test");
+    const wanted = request(180, { service: solo, start: hour(0, 2) });
+    wanted.booking!.images = [name];
+    const made = await createCheckout(wanted);
+    const { endsAt } = (await getBooking(made.bookingId!))!;
+    const after = (days: number) => new Date(endsAt.getTime() + days * 86_400_000);
+    const rows = () =>
+      db.select().from(bookingImages).where(eq(bookingImages.bookingId, made.bookingId!));
+
+    await deleteOldBookingPhotos(after(89));
+    assert.equal((await rows()).length, 1);
+    assert.ok(existsSync(file));
+    await deleteOldBookingPhotos(after(91));
+    assert.equal((await rows()).length, 0);
+    assert.ok(!existsSync(file));
   });
 
   console.log("Private links");

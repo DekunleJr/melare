@@ -1,13 +1,15 @@
 import "server-only";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { copyUploads } from "./copy-uploads";
 import { env } from "./env";
 import { readSettings } from "./settings";
 
 /*
  * A backup is a folder holding database.sql plus copies of the uploaded files.
+ * Photos that have not changed are shared between backups to save disk space.
  * It lives on this server: copy the folder somewhere else to protect against the
  * server itself failing.
  */
@@ -67,12 +69,18 @@ export async function listBackups() {
 export async function createBackup(now = new Date()) {
   const name = now.toISOString().slice(0, 19).replace("T", "_").replace(/:/g, "");
   const folder = path.join(backupDir(), name);
+  const previous = (await listBackups()).find((b) => b.name !== name)?.name;
   await mkdir(folder, { recursive: true });
   try {
     await dumpDatabase(path.join(folder, "database.sql"));
     for (const files of ["uploads", "private"]) {
       const source = path.join(root(), "storage", files);
-      if (existsSync(source)) await cp(source, path.join(folder, files), { recursive: true });
+      if (!existsSync(source)) continue;
+      await copyUploads(
+        source,
+        path.join(folder, files),
+        previous && path.join(backupDir(), previous, files),
+      );
     }
   } catch (error) {
     await rm(folder, { recursive: true, force: true });

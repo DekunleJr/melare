@@ -121,7 +121,11 @@ export async function getPage(slug: PageSlug) {
   const [saved] = await db.select().from(contentPages).where(eq(contentPages.slug, slug));
   const page = saved ?? defaultPages[slug];
   const s = await getSettings();
-  return { title: page.title, body: fillPlaceholders(page.body, s) };
+  const photoRetention =
+    s.photoRetentionDays > 0
+      ? `deleted ${s.photoRetentionDays} days after the appointment date, and leave our backups as older backups are replaced`
+      : "kept until you ask us to delete them";
+  return { title: page.title, body: fillPlaceholders(page.body, { ...s, photoRetention }) };
 }
 
 export async function getPosts() {

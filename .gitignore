@@ -44,3 +44,10 @@ next-env.d.ts
 
 # database backups (contain customer data)
 /backups/
+
+# customers' private reference photos
+/storage/private/
+
+# cPanel package made by "npm run package:cpanel"
+/deploy/
+/deploy.zip

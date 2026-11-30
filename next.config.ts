@@ -22,7 +22,15 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // A self-contained server for cPanel hosting, built only by "npm run package:cpanel".
+  output: process.env.BUILD_TARGET === "cpanel" ? "standalone" : undefined,
+  // Live files and earlier packages must never end up inside a package.
+  outputFileTracingExcludes: {
+    "/*": ["./storage/**/*", "./backups/**/*", "./deploy/**/*", "./deploy.zip"],
+  },
   images: {
+    // Resized copies are cached on disk: cap it (500 MB) so it cannot fill the server.
+    maximumDiskCacheSize: 500_000_000,
     // Uploads are served by app/uploads/[name]/route.ts; fixed page photos live in public/images.
     localPatterns: [
       { pathname: "/uploads/**", search: "" },

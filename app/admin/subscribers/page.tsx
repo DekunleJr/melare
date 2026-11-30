@@ -3,9 +3,7 @@ import { Trash2 } from "lucide-react";
 import { ActionButton, AdminHeader, PAGE_SIZE, Pagination, queryPage, Table } from "@/components/admin/ui";
 import { db } from "@/db";
 import { subscribers } from "@/db/schema";
-import { syncSubscribers } from "@/features/admin/commerce-actions";
 import { removeSubscriber } from "@/features/admin/content-actions";
-import { isMarketingSyncConfigured } from "@/features/marketing";
 import { requireAdmin } from "@/lib/session";
 import { formatShortDate } from "@/lib/time";
 
@@ -27,14 +25,10 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/admi
         <a download href="/api/admin/export/subscribers" className="btn btn-outline btn-sm">
           Download CSV
         </a>
-        {isMarketingSyncConfigured() && (
-          <ActionButton action={syncSubscribers}>Send all to Resend</ActionButton>
-        )}
       </AdminHeader>
       <p className="mb-4 text-sm text-muted">
-        {isMarketingSyncConfigured()
-          ? "New subscribers are added to your Resend segment. Write and send campaigns in Resend under Broadcasts."
-          : "To send campaigns, set RESEND_SEGMENT_ID so subscribers are copied into Resend (see the README), or import the CSV into your email tool."}
+        The website does not send newsletters. Download the CSV for an email marketing service, and give every
+        message that service&apos;s unsubscribe link or the one included in the file.
       </p>
       <Table head={["Email", "Joined", "Action"]} empty="No subscribers yet.">
         {rows.slice(0, PAGE_SIZE).map((s) => (

@@ -24,14 +24,13 @@ We use these details to provide your appointment or order, take payment, send co
 
 ## Who we share it with
 - PayPal processes payments. We never see or store your card number.
-- Resend delivers our email.
-- Our hosting provider stores the website and its data.
+- Our hosting provider stores the website and its data, and delivers our email.
 - If you accept optional cookies, Google provides visitor statistics and maps.
 
 We do not sell your data.
 
 ## How long we keep it
-Order and payment records are kept as long as accounting law requires. Saved baskets are deleted after 30 days.
+Order and payment records are kept as long as accounting law requires. Saved baskets are deleted after 30 days. Reference photos you upload with a booking are {photoRetention}.
 
 ## Cookies
 We use cookies needed to keep you signed in and to remember your cookie choice. Your shopping bag is stored in your own browser. Google Analytics and Google Maps are used only if you accept optional cookies, which you can change at any time using "Cookie settings" at the foot of the page. PayPal sets its own cookies on payment pages.

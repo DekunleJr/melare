@@ -2,7 +2,7 @@
 
 Hairdressing and hair products website: online shop, salon and mobile appointment booking, one checkout for both, customer accounts and an admin dashboard.
 
-Built with Next.js 16 (frontend and backend), MariaDB or MySQL through Drizzle ORM and `mysql2`, Better Auth, PayPal and Resend.
+Built with Next.js 16 (frontend and backend), MariaDB or MySQL through Drizzle ORM and `mysql2`, Better Auth and PayPal. Email is sent through the business's own mailbox.
 
 ## Run it on this computer
 
@@ -62,16 +62,20 @@ It covers customers who close the page too early, payments PayPal holds for revi
 
 Create a **Live** app, use its keys and webhook ID, set `PAYPAL_ENV=live`, and make a small real purchase and refund it.
 
-## Email (Resend)
+## Email
 
-1. Create an API key at <https://resend.com/api-keys> and put it in `RESEND_API_KEY`.
-2. While testing, keep `EMAIL_FROM="MelareBeauty <onboarding@resend.dev>"`. Resend only delivers this test sender to **your own account's address**.
-3. To email customers, verify your domain at <https://resend.com/domains> and change `EMAIL_FROM` to an address on it.
-4. Set the **contact person's email** in Admin > Settings. They receive new bookings, requests, orders and messages.
+The website sends through your own mailbox, such as `support@yourdomain.co.uk`.
 
-While `RESEND_API_KEY` is empty, development prints emails in the terminal. Every email is listed under Admin > Email log, where failed ones can be resent. "Sent" means Resend accepted it; delivery is shown in the Resend dashboard.
+1. Create the mailbox (on cPanel: **Email Accounts**).
+2. Set `SMTP_HOST` (`mail.yourdomain.co.uk`), `SMTP_PORT` (`465`), `SMTP_USER` (the full address) and `SMTP_PASSWORD`.
+3. Set the **contact person's email** in Admin > Settings. They receive new bookings, requests, orders and messages. Use the same mailbox to keep everything in one place.
+4. Check that the domain's SPF and DKIM records are valid (on cPanel: **Email Deliverability**).
 
-**Newsletters:** create a segment in Resend and put its ID in `RESEND_SEGMENT_ID`. New subscribers are copied into it (use "Send all to Resend" under Admin > Subscribers for existing ones). Write and send campaigns in Resend under Broadcasts, which handles unsubscribing there.
+A copy of each email to a customer is saved in the mailbox's **Sent** folder (over IMAP, port `993`). Password reset emails are never copied, and alerts addressed to the mailbox itself simply arrive in its inbox.
+
+While the SMTP settings are empty, development prints emails in the terminal. Every email is listed under Admin > Email log, where failed ones can be sent again. "Sent" means the mail server accepted it; a bounce arrives in the mailbox. Hosts limit how many emails can be sent per hour.
+
+**Newsletters:** the website collects subscribers but does not send campaigns. Download the list under Admin > Subscribers for an email marketing service.
 
 ## Setting up the business in the dashboard
 
@@ -110,6 +114,8 @@ curl -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://your-domain/api
 ## Backups and your data
 
 - Backups are saved in `backups/` (database and photos). Make one now with `npm run backup` or in Admin > Backups and exports.
+- Unchanged photos are shared between backups (hard links), so keeping several takes little extra space.
+- Customers' reference photos are deleted 90 days after the appointment. Change this in Admin > Settings (0 keeps them).
 - **They sit on the same server.** Copy them somewhere else regularly.
 - To restore, stop the site and run `npm run restore -- <folder name> --yes`. This replaces the current data.
 - Customers, orders, bookings, payments and subscribers can be exported as spreadsheets.
@@ -145,6 +151,8 @@ GRANT ALL PRIVILEGES ON melare_test.* TO 'melare_app'@'localhost';
 ```
 
 ## Hosting
+
+For Krystal or another cPanel host, follow [DEPLOY-KRYSTAL.md](DEPLOY-KRYSTAL.md) (`npm run package:cpanel`).
 
 - Use a host that runs a persistent Node.js server (VPS or similar), with MySQL 8 or MariaDB and `mysqldump` available.
 - Use HTTPS. Set `NEXT_PUBLIC_SITE_URL` to the real address **before** building.

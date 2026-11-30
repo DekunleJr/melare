@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { removeSubscriberByEmail } from "@/features/marketing";
 import { formObject, runAction } from "@/lib/actions";
-import { resendEmail } from "@/lib/email/send";
+import { sendAgain } from "@/lib/email/send";
 import { UserError } from "@/lib/errors";
 import type { FormState } from "@/lib/forms";
 import { requireAdmin } from "@/lib/session";
@@ -162,10 +162,10 @@ export async function removeSubscriber(subscriberId: number): Promise<FormState>
 export async function retryEmail(emailId: number): Promise<FormState> {
   await requireAdmin();
   return runAction(async () => {
-    const outcome = await resendEmail(id.parse(emailId));
+    const outcome = await sendAgain(id.parse(emailId));
     return outcome.status === "failed"
       ? { message: outcome.error ?? "Sending failed." }
-      : { ok: true, message: outcome.status === "sent" ? "Sent." : "Logged only (RESEND_API_KEY is not set)." };
+      : { ok: true, message: outcome.status === "sent" ? "Sent." : "Logged only (email is not set up)." };
   });
 }
 
@@ -225,6 +225,7 @@ const settingsSchema = z.object({
   paymentLinkHours: wholeNumber(1, 336),
   abandonedCartHours: wholeNumber(0, 168),
   backupKeep: wholeNumber(1, 365),
+  photoRetentionDays: wholeNumber(0, 3650),
   gaMeasurementId: z
     .string()
     .trim()

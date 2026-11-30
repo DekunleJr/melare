@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { isPaypalConfigured } from "@/features/payments/paypal";
 import { variantLabel } from "@/features/pricing";
+import { isEmailConfigured } from "@/lib/email/mailbox";
 import { env } from "@/lib/env";
 import { formatPence } from "@/lib/money";
 import { requireAdmin } from "@/lib/session";
@@ -110,10 +111,8 @@ export default async function DashboardPage() {
     isPaypalConfigured() &&
       env.paypal.mode === "sandbox" &&
       "PayPal is in sandbox (test) mode: no real money is taken.",
-    !env.resendApiKey && "Resend is not connected (RESEND_API_KEY), so no emails are being delivered.",
-    env.resendApiKey &&
-      env.emailFrom.includes("@resend.dev") &&
-      "Emails use Resend's test sender, which only delivers to your own Resend account address. Verify your domain and change EMAIL_FROM.",
+    !isEmailConfigured() &&
+      "Email is not set up (SMTP_HOST, SMTP_USER and SMTP_PASSWORD), so no emails are being delivered.",
     !notificationRecipient(settings) &&
       "No contact email is set, so the salon will not be told about new bookings or orders.",
   ].filter(Boolean) as string[];

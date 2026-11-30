@@ -42,15 +42,18 @@ export const env = {
       sdkUrl: optional("PAYPAL_SDK_URL") || "https://www.paypal.com/sdk/js",
     };
   },
-  get resendApiKey() {
-    return optional("RESEND_API_KEY");
-  },
-  /** Resend segment that newsletter subscribers are copied into */
-  get resendSegmentId() {
-    return optional("RESEND_SEGMENT_ID");
+  /** The mailbox the website sends from */
+  get mailbox() {
+    return {
+      host: optional("SMTP_HOST"),
+      port: Number(optional("SMTP_PORT")) || 465,
+      imapPort: Number(optional("IMAP_PORT")) || 993,
+      user: optional("SMTP_USER"),
+      password: optional("SMTP_PASSWORD"),
+    };
   },
   get emailFrom() {
-    return optional("EMAIL_FROM") || "MelareBeauty <onboarding@resend.dev>";
+    return optional("EMAIL_FROM") || `MelareBeauty <${optional("SMTP_USER")}>`;
   },
   get contactEmail() {
     return optional("CONTACT_EMAIL");

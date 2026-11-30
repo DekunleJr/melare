@@ -7,7 +7,6 @@ import { z } from "zod";
 import { db } from "@/db";
 import { contentPages, deliveryMethods, discountCodes, mobileAreas, posts } from "@/db/schema";
 import { discountScopes, discountTypes } from "@/db/schema/sales";
-import { syncAllSubscribers } from "@/features/marketing";
 import { formObject, runAction } from "@/lib/actions";
 import { createBackup } from "@/lib/backup";
 import { PAGE_SLUGS } from "@/lib/default-pages";
@@ -359,13 +358,5 @@ export async function resetCalendarLinks(): Promise<FormState> {
     await writeSettings({ calendarNonce: newNonce() });
     updateTag(TAGS.settings);
     return { ok: true, message: "New links created. Subscribe again with the new ones." };
-  });
-}
-
-export async function syncSubscribers(): Promise<FormState> {
-  await requireAdmin();
-  return runAction(async () => {
-    const { synced, total } = await syncAllSubscribers();
-    return { ok: synced === total, message: `Sent ${synced} of ${total} subscribers to Resend.` };
   });
 }

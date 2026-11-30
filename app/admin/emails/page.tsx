@@ -44,7 +44,7 @@ export default async function EmailsPage({ searchParams }: PageProps<"/admin/ema
             <td>
               {m.html && (
                 <ActionButton action={retryEmail.bind(null, m.id)} confirm={`Send this email to ${m.toAddress} again?`}>
-                  Resend
+                  Send again
                 </ActionButton>
               )}
             </td>

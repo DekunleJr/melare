@@ -9,7 +9,7 @@ try {
 }
 const url = new URL(process.env.DATABASE_URL);
 if (!url.pathname.endsWith("_test")) url.pathname += "_test";
-const env = { ...process.env, DATABASE_URL: url.toString(), RESEND_API_KEY: "" };
+const env = { ...process.env, DATABASE_URL: url.toString(), SMTP_HOST: "" };
 const name = url.pathname.slice(1);
 
 function run(args) {
