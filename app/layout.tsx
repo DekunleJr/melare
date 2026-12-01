@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Suspense } from "react";
 import { getSettings } from "@/features/content/queries";
 import "./globals.css";
 
@@ -23,7 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-GB" data-scroll-behavior="smooth" className={`${body.variable} ${serif.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {/* Content is read when a page is visited (features/content/queries.ts). */}
+        <Suspense>{children}</Suspense>
+      </body>
     </html>
   );
 }

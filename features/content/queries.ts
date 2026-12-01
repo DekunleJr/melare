@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, avg, count, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { db } from "@/db";
 import {
   withProductDetails,
@@ -27,13 +28,26 @@ import { TAGS } from "@/lib/tags";
 
 // Public, shared content. Admin actions refresh the tags, so edits show at once.
 
-export async function getSettings() {
+/*
+ * Nothing here is read during a build. Pages are made when they are visited, so a
+ * package carries no content: everything shown comes from the database of the
+ * server it runs on, and stays cached there until it is refreshed.
+ */
+function onRequest<A extends unknown[], R>(read: (...args: A) => Promise<R>) {
+  return async (...args: A): Promise<R> => {
+    await connection();
+    return read(...args);
+  };
+}
+
+async function cachedSettings() {
   "use cache";
   cacheTag(TAGS.settings);
   cacheLife("hours");
   // The private notification address never reaches public pages.
   return { ...(await readSettings()), contactEmail: "", calendarNonce: "" };
 }
+export const getSettings = onRequest(cachedSettings);
 
 async function ratings(column: typeof reviews.productId | typeof reviews.serviceId) {
   const rows = await db
@@ -44,7 +58,7 @@ async function ratings(column: typeof reviews.productId | typeof reviews.service
   return new Map(rows.map((r) => [r.id, { average: Number(r.average), total: r.total }]));
 }
 
-export async function getShopProducts() {
+async function cachedShopProducts() {
   "use cache";
   cacheTag(TAGS.products, TAGS.reviews);
   cacheLife("hours");
@@ -74,17 +88,19 @@ export async function getShopProducts() {
     };
   });
 }
+export const getShopProducts = onRequest(cachedShopProducts);
 
 export type ShopProduct = Awaited<ReturnType<typeof getShopProducts>>[number];
 
-export async function getCategories() {
+async function cachedCategories() {
   "use cache";
   cacheTag(TAGS.products);
   cacheLife("hours");
   return db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
 }
+export const getCategories = onRequest(cachedCategories);
 
-export async function getPublicServices() {
+async function cachedPublicServices() {
   "use cache";
   cacheTag(TAGS.services, TAGS.staff, TAGS.reviews);
   cacheLife("hours");
@@ -101,8 +117,9 @@ export async function getPublicServices() {
     rating: scores.get(s.id) ?? null,
   }));
 }
+export const getPublicServices = onRequest(cachedPublicServices);
 
-export async function getMobileDistricts() {
+async function cachedMobileDistricts() {
   "use cache";
   cacheTag(TAGS.areas);
   cacheLife("hours");
@@ -112,23 +129,25 @@ export async function getMobileDistricts() {
     .where(eq(mobileAreas.active, true))
     .orderBy(asc(mobileAreas.district));
 }
+export const getMobileDistricts = onRequest(cachedMobileDistricts);
 
 /** A policy or information page, using the owner's text if they have edited it. */
-export async function getPage(slug: PageSlug) {
+async function cachedPage(slug: PageSlug) {
   "use cache";
   cacheTag(TAGS.pages, TAGS.settings);
   cacheLife("hours");
   const [saved] = await db.select().from(contentPages).where(eq(contentPages.slug, slug));
   const page = saved ?? defaultPages[slug];
-  const s = await getSettings();
+  const s = await cachedSettings();
   const photoRetention =
     s.photoRetentionDays > 0
       ? `deleted ${s.photoRetentionDays} days after the appointment date, and leave our backups as older backups are replaced`
       : "kept until you ask us to delete them";
   return { title: page.title, body: fillPlaceholders(page.body, { ...s, photoRetention }) };
 }
+export const getPage = onRequest(cachedPage);
 
-export async function getPosts() {
+async function cachedPosts() {
   "use cache";
   cacheTag(TAGS.posts);
   cacheLife("hours");
@@ -139,10 +158,11 @@ export async function getPosts() {
     .orderBy(desc(posts.publishedAt))
     .limit(200);
 }
+export const getPosts = onRequest(cachedPosts);
 
 export type PublicService = Awaited<ReturnType<typeof getPublicServices>>[number];
 
-export async function getTeam() {
+async function cachedTeam() {
   "use cache";
   cacheTag(TAGS.staff, TAGS.services);
   cacheLife("hours");
@@ -156,8 +176,9 @@ export async function getTeam() {
     services: person.services.filter((s) => s.status === "active"),
   }));
 }
+export const getTeam = onRequest(cachedTeam);
 
-export async function getGallery() {
+async function cachedGallery() {
   "use cache";
   cacheTag(TAGS.gallery);
   cacheLife("hours");
@@ -166,8 +187,9 @@ export async function getGallery() {
     .from(galleryImages)
     .orderBy(asc(galleryImages.sortOrder), desc(galleryImages.id));
 }
+export const getGallery = onRequest(cachedGallery);
 
-export async function getReviews(target?: { productId?: number; serviceId?: number }) {
+async function cachedReviews(target?: { productId?: number; serviceId?: number }) {
   "use cache";
   cacheTag(TAGS.reviews);
   cacheLife("hours");
@@ -190,8 +212,9 @@ export async function getReviews(target?: { productId?: number; serviceId?: numb
     .orderBy(desc(reviews.createdAt))
     .limit(30);
 }
+export const getReviews = onRequest(cachedReviews);
 
-export async function getFaqs() {
+async function cachedFaqs() {
   "use cache";
   cacheTag(TAGS.faqs);
   cacheLife("hours");
@@ -201,9 +224,10 @@ export async function getFaqs() {
     .where(eq(faqs.published, true))
     .orderBy(asc(faqs.sortOrder), asc(faqs.id));
 }
+export const getFaqs = onRequest(cachedFaqs);
 
 /** Used by the sitemap. */
-export async function getSlugs() {
+async function cachedSlugs() {
   "use cache";
   cacheTag(TAGS.products, TAGS.services, TAGS.posts);
   cacheLife("hours");
@@ -219,3 +243,4 @@ export async function getSlugs() {
       .where(eq(services.status, "active")),
   };
 }
+export const getSlugs = onRequest(cachedSlugs);

@@ -1,9 +1,7 @@
-import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import { ActionForm, Field, Honeypot, SubmitButton } from "@/components/ui/form";
 import { getSettings } from "@/features/content/queries";
 import { subscribe } from "@/features/site/actions";
-import { TAGS } from "@/lib/tags";
 import { NavLink } from "@/components/ui/nav-link";
 import { CartLink } from "./cart-ui";
 import { CookieSettingsButton } from "./consent";
@@ -67,9 +65,6 @@ export function socialLinks(s: { instagram: string; facebook: string; tiktok: st
 }
 
 export async function Footer() {
-  "use cache";
-  cacheTag(TAGS.settings);
-  cacheLife("hours");
   const s = await getSettings();
   const socials = socialLinks(s);
   const whatsapp = s.whatsapp.replace(/\D/g, "");

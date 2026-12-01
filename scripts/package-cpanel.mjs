@@ -41,7 +41,13 @@ const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 // ---------- 1. Check the address, then build ----------
 
 // The build below loads the environment files itself, so keep a clean copy.
-const buildEnv = { ...process.env, BUILD_TARGET: "cpanel" };
+// The database address points nowhere on purpose: no content from this computer can
+// end up in the package, and a page that tried to read data now would fail the build.
+const buildEnv = {
+  ...process.env,
+  BUILD_TARGET: "cpanel",
+  DATABASE_URL: "mysql://build:build@127.0.0.1:1/no_database_during_build",
+};
 nextEnv.loadEnvConfig(root, false, { info: () => {}, error: console.error });
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
 if (!/^https:\/\/(?!localhost|127\.)[^/\s]+\/?$/.test(site)) {
@@ -51,8 +57,11 @@ if (!/^https:\/\/(?!localhost|127\.)[^/\s]+\/?$/.test(site)) {
       "  NEXT_PUBLIC_SITE_URL=https://www.yourdomain.co.uk",
   );
 }
-console.log(`Building for ${site} (the database on this computer must be running)...`);
+console.log(`Building for ${site}...`);
 rmSync(out, { recursive: true, force: true });
+// Nothing saved by an earlier build may be reused.
+rmSync(path.join(root, ".next", "cache"), { recursive: true, force: true });
+rmSync(standalone, { recursive: true, force: true });
 rmSync(zip, { force: true });
 const build = spawnSync(
   process.execPath,
@@ -71,6 +80,8 @@ cpSync(standalone, out, {
 cpSync(path.join(root, ".next", "static"), path.join(out, ".next", "static"), { recursive: true });
 cpSync(path.join(root, "public"), path.join(out, "public"), { recursive: true });
 cpSync(path.join(root, "drizzle"), path.join(out, "drizzle"), { recursive: true });
+// Notes for whoever edits the site, including sample item names: not for visitors.
+rmSync(path.join(out, "public", "images", "CREDITS.md"), { force: true });
 
 // Next links some packages to a folder on this computer. Replace links with real copies.
 if (existsSync(linked)) {

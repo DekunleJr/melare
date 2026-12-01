@@ -2,7 +2,7 @@
 
 The site is built on your computer, uploaded as `deploy.zip` and run by cPanel's **Setup Node.js App**. Amethyst allows one website; Ruby gives more memory and disk space.
 
-The package has been tested on a Windows computer with an empty database, using the Windows image library. **It has not yet been run on Krystal.**
+The package has been tested on Linux with Node 26, starting from an empty database.
 
 ## 1. Create the database (cPanel)
 
@@ -20,23 +20,20 @@ cPanel adds your account name to both, for example `abc123_melare`. Leave the da
    NEXT_PUBLIC_SITE_URL=https://www.yourdomain.co.uk
    ```
 
-2. Start **MySQL** in the XAMPP Control Panel (the build reads the database).
-3. Stop `npm run dev` if it is running, then:
+2. Stop `npm run dev` if it is running, then:
 
    ```bash
    npm install
    npm run package:cpanel
    ```
 
-This creates `deploy.zip`. It contains no passwords, customer photos or backups.
-
-Pages are first built from your computer's database. The live content replaces them the first time the cron job runs (step 5).
+This creates `deploy.zip`. The build reads no database, so the package contains no content, passwords, customer photos or backups. Everything shown on the site comes from the server's database and photo folder.
 
 ## 3. Create the app (cPanel > Setup Node.js App)
 
 | Field | Value |
 |---|---|
-| Node.js version | 24 (tested here). Otherwise 22 |
+| Node.js version | 26 (tested with 26.14 on Linux). If the app will not start, use 24 |
 | Application mode | Production |
 | Application root | `melare-app` (outside `public_html`) |
 | Application URL | your domain, path empty |
